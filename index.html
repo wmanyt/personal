@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light">
+  <title>JARVIS — Telegram-экосистема закрытого сообщества</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Crimson+Pro:ital,wght@0,500;0,700;1,600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#07070d;
+      --text:#f2f2f8;
+      --muted:#a0a2b8;
+      --dim:#5a5c74;
+      --line:rgba(255,255,255,.08);
+
+      --gold:#f0c040;
+      --gold2:#d4a017;
+      --cyan:#22d3ee;
+      --emerald:#34d399;
+
+      --r:22px;
+      --shadow: 0 18px 60px rgba(0,0,0,.45);
+
+      --max: 920px;
+      --safeTop: env(safe-area-inset-top);
+      --safeBot: env(safe-area-inset-bottom);
+    }
+
+    *{ box-sizing:border-box; margin:0; padding:0; }
+    html{ scroll-behavior:smooth; }
+    body{
+      font-family: Outfit, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 700px at 20% 10%, rgba(240,192,64,.07), transparent 60%),
+                  radial-gradient(900px 600px at 85% 40%, rgba(34,211,238,.05), transparent 55%),
+                  radial-gradient(900px 700px at 50% 95%, rgba(52,211,153,.04), transparent 60%),
+                  var(--bg);
+      color: var(--text);
+      line-height:1.6;
+      overflow-x:hidden;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: calc(74px + var(--safeBot));
+    }
+
+    body:before{
+      content:"";
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:0;
+      opacity:.06;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E");
+      mix-blend-mode: overlay;
+    }
+
+    a{ color:inherit; text-decoration:none; }
+    .wrap{ position:relative; z-index:1; max-width:var(--max); margin:0 auto; padding:0 18px; }
+    .mono{ font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    .topbar{
+      position:sticky;
+      top:0;
+      z-index:50;
+      padding-top: var(--safeTop);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(7,7,13,.55);
+      border-bottom:1px solid var(--line);
+    }
+    .topbar-inner{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:12px 18px;
+      max-width:var(--max);
+      margin:0 auto;
+    }
+    .brand{ display:flex; align-items:center; gap:10px; min-width:0; }
+    .logo{
+      width:36px; height:36px; border-radius:12px;
+      display:grid; place-items:center;
+      background: linear-gradient(135deg, var(--gold), var(--gold2));
+      color: #0a0a10;
+      font-weight:900;
+      box-shadow: 0 0 0 1px rgba(240,192,64,.18), 0 12px 32px rgba(240,192,64,.12);
+      flex:0 0 auto;
+    }
+    .brand b{ font-weight:800; letter-spacing:.02em; }
+    .brand span{
+      display:block; color:var(--muted);
+      font-size:12px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:8px 12px; border-radius:999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      color: var(--muted);
+      font-size:12px; font-weight:600;
+    }
+    .dot{
+      width:7px; height:7px; border-radius:50%;
+      background: var(--gold);
+      box-shadow: 0 0 0 6px rgba(240,192,64,.08);
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{ transform:scale(1); opacity:1;} 50%{ transform:scale(.72); opacity:.55;} }
+
+    .top-actions{ display:flex; align-items:center; gap:10px; }
+    .btn{
+      display:inline-flex; align-items:center; justify-content:center;
+      gap:10px;
+      padding:11px 14px;
+      border-radius: 14px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      color: var(--text);
+      font-weight:700;
+      font-size:13px;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+      cursor:pointer;
+      white-space:nowrap;
+    }
+    .btn:hover{ transform: translateY(-1px); border-color: rgba(240,192,64,.22); background: rgba(240,192,64,.06); }
+    .btn:active{ transform: translateY(0px) scale(.99); }
+    .btn.primary{
+      border-color: rgba(240,192,64,.35);
+      background: linear-gradient(135deg, rgba(240,192,64,.95), rgba(212,160,23,.95));
+      color:#0b0b12;
+      box-shadow: 0 18px 50px rgba(240,192,64,.16);
+    }
+
+    .progress{ height:2px; background: rgba(255,255,255,.06); position:relative; overflow:hidden; }
+    .progress > i{
+      display:block; height:100%; width:0%;
+      background: linear-gradient(90deg, var(--gold), var(--cyan), var(--emerald));
+      box-shadow: 0 0 18px rgba(240,192,64,.18);
+    }
+
+    .hero{ padding: 34px 0 18px; }
+    .hero-grid{
+      display:grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap:18px;
+      align-items:stretch;
+    }
+    @media (max-width: 920px){ .hero-grid{ grid-template-columns:1fr; } }
+
+    .hero-card{
+      border:1px solid var(--line);
+      border-radius: calc(var(--r) + 6px);
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.015));
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      position:relative;
+    }
+    .hero-card:before{
+      content:"";
+      position:absolute; inset:-2px;
+      background: radial-gradient(600px 240px at 20% 0%, rgba(240,192,64,.10), transparent 60%),
+                  radial-gradient(500px 260px at 85% 50%, rgba(34,211,238,.07), transparent 60%);
+      pointer-events:none;
+    }
+    .hero-inner{ position:relative; padding: 22px 18px 20px; }
+    .kicker{
+      display:flex; align-items:center; gap:10px;
+      font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+      color: var(--gold);
+      font-weight:800;
+    }
+    .kicker:before{ content:""; width:26px; height:1.5px; background: currentColor; opacity:.8; }
+    h1{
+      font-family: "Crimson Pro", serif;
+      font-size: clamp(34px, 6.2vw, 58px);
+      line-height:1.05;
+      margin-top:12px;
+      letter-spacing:.01em;
+    }
+    h1 .g{ color: var(--gold); }
+    .sub{ margin-top: 12px; color: var(--muted); font-size: 15px; max-width: 56ch; }
+
+    .hero-stats{
+      margin-top:16px;
+      display:grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap:10px;
+    }
+    @media (max-width:520px){ .hero-stats{ grid-template-columns: repeat(2, minmax(0,1fr)); } }
+    .stat{
+      padding: 12px 12px;
+      border-radius: 16px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.02);
+    }
+    .stat b{ display:block; font-size: 20px; color: var(--gold); font-weight:900; letter-spacing:.02em; }
+    .stat span{ display:block; font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing:.12em; margin-top: 2px; font-weight:700; }
+
+    .hero-actions{ margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; }
+
+    .panel{ padding: 18px; }
+    .panel h3{ font-size:14px; color: var(--muted); font-weight:800; letter-spacing:.08em; text-transform:uppercase; margin-bottom:10px; }
+    .builder{ display:flex; flex-direction:column; gap:10px; }
+    .chip-row{ display:flex; flex-wrap:wrap; gap:8px; }
+    .chip{
+      padding:10px 12px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.02);
+      color: var(--text);
+      font-size:13px;
+      font-weight:700;
+      cursor:pointer;
+      transition: transform .16s ease, border-color .16s ease, background .16s ease;
+      user-select:none;
+    }
+    .chip:hover{ transform: translateY(-1px); border-color: rgba(240,192,64,.22); }
+    .chip.on{
+      background: rgba(240,192,64,.10);
+      border-color: rgba(240,192,64,.35);
+      box-shadow: 0 0 0 1px rgba(240,192,64,.10) inset;
+    }
+    .estimate{
+      margin-top: 6px;
+      padding: 14px;
+      border-radius: 18px;
+      border:1px solid var(--line);
+      background: linear-gradient(180deg, rgba(17,17,33,.9), rgba(17,17,33,.65));
+    }
+    .estimate .row{ display:flex; align-items:flex-end; justify-content:space-between; gap:10px; }
+    .estimate .label{ color: var(--muted); font-size:13px; font-weight:700; }
+    .estimate .val{ font-size: 26px; font-weight: 900; color: var(--gold); letter-spacing:.01em; }
+    .estimate .small{ margin-top:8px; color: var(--dim); font-size: 12px; }
+    .estimate .bar{
+      margin-top:10px;
+      height:8px;
+      background: rgba(255,255,255,.06);
+      border-radius: 999px;
+      overflow:hidden;
+    }
+    .estimate .bar i{
+      display:block; height:100%; width:0%;
+      background: linear-gradient(90deg, var(--gold), var(--cyan));
+      transition: width .35s ease;
+    }
+
+    section{ padding: 18px 0; }
+    .sec{
+      margin-top: 18px;
+      border:1px solid var(--line);
+      border-radius: var(--r);
+      background: rgba(255,255,255,.02);
+      overflow:hidden;
+    }
+    .sec-h{
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+      display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+      background: rgba(255,255,255,.02);
+    }
+    .sec-h h2{
+      font-family: "Crimson Pro", serif;
+      font-size: 26px;
+      line-height:1.15;
+      letter-spacing:.01em;
+    }
+    .sec-h p{ color: var(--muted); font-size: 13px; margin-top: 6px; max-width: 62ch; }
+    .sec-body{ padding: 14px 18px 18px; }
+
+    .grid{ display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:10px; }
+    @media (max-width: 860px){ .grid{ grid-template-columns:1fr; } }
+    .card{
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.02);
+      border-radius: 18px;
+      padding: 14px 14px;
+      cursor:pointer;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+      position:relative;
+      overflow:hidden;
+    }
+    .card:hover{ transform: translateY(-1px); border-color: rgba(240,192,64,.22); background: rgba(240,192,64,.045); }
+    .card:active{ transform: translateY(0px) scale(.99); }
+    .card .t{ display:flex; align-items:flex-start; gap:10px; font-weight:900; font-size: 15px; }
+    .card .t i{
+      font-style:normal;
+      width:30px; height:30px; border-radius: 12px;
+      display:grid; place-items:center;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.06);
+      flex:0 0 auto;
+    }
+    .card .s{ color: var(--muted); font-size: 13px; margin-top: 6px; }
+    .card .more{
+      max-height:0; overflow:hidden;
+      transition: max-height .35s ease, opacity .25s ease;
+      opacity:.0; margin-top: 0px;
+      color: var(--muted); font-size: 13px;
+    }
+    .card.open .more{ opacity:1; margin-top: 10px; max-height: 220px; }
+    .card .arrow{ margin-left:auto; color: var(--dim); font-weight:900; transform: rotate(0deg); transition: transform .25s ease, color .25s ease; }
+    .card.open .arrow{ transform: rotate(180deg); color: var(--gold); }
+
+    .demo{ display:grid; grid-template-columns: 1.1fr .9fr; gap:14px; align-items:start; }
+    @media (max-width: 920px){ .demo{ grid-template-columns:1fr; } }
+    .steps{ display:flex; gap:8px; flex-wrap:wrap; margin: 6px 0 10px; }
+    .step{
+      padding:9px 12px;
+      border-radius: 999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.02);
+      color: var(--muted);
+      font-weight:800;
+      font-size:12px;
+      cursor:pointer;
+      user-select:none;
+    }
+    .step.on{
+      color:#0b0b12;
+      background: linear-gradient(135deg, rgba(240,192,64,.95), rgba(212,160,23,.95));
+      border-color: rgba(240,192,64,.4);
+    }
+    .phone{
+      border-radius: 32px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: linear-gradient(180deg, #0b0b15, #080810);
+      box-shadow: 0 30px 90px rgba(0,0,0,.6);
+      overflow:hidden;
+    }
+    .phone-top{
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      display:flex; align-items:center; gap:10px;
+      background: rgba(255,255,255,.02);
+    }
+    .ava{
+      width:38px; height:38px; border-radius: 14px;
+      display:grid; place-items:center;
+      background: linear-gradient(135deg, var(--gold), var(--gold2));
+      color:#0b0b12;
+      font-weight: 900;
+      font-family: "JetBrains Mono", monospace;
+    }
+    .ph-title b{ display:block; font-size: 13px; }
+    .ph-title span{ display:block; font-size: 11px; color: var(--emerald); font-weight:800; }
+    .chat{ padding: 14px; display:flex; flex-direction:column; gap:10px; min-height: 380px; }
+    .bubble{
+      max-width: 92%;
+      padding: 12px 12px;
+      border-radius: 18px;
+      font-size: 13px;
+      line-height:1.45;
+      border:1px solid rgba(255,255,255,.06);
+      background: rgba(255,255,255,.03);
+    }
+    .bubble.bot{ align-self:flex-start; border-bottom-left-radius: 6px; }
+    .bubble.user{
+      align-self:flex-end;
+      background: linear-gradient(135deg, rgba(240,192,64,.95), rgba(212,160,23,.95));
+      color:#0b0b12;
+      border-color: rgba(240,192,64,.35);
+      border-bottom-right-radius: 6px;
+      font-weight: 700;
+    }
+    .bbtns{ display:flex; flex-direction:column; gap:8px; margin-top: 10px;}
+    .bbtn{
+      padding: 10px 12px;
+      border-radius: 12px;
+      text-align:center;
+      font-weight: 900;
+      cursor:pointer;
+      user-select:none;
+      border:1px solid rgba(255,255,255,.06);
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+    }
+    .bbtn.primary{
+      background: linear-gradient(135deg, rgba(240,192,64,.95), rgba(212,160,23,.95));
+      color:#0b0b12;
+      border-color: rgba(240,192,64,.35);
+    }
+    .muteline{ color: var(--muted); font-size: 13px; }
+
+    .timeline{ position:relative; padding-left: 18px; display:flex; flex-direction:column; gap:14px; margin-top: 6px; }
+    .timeline:before{
+      content:"";
+      position:absolute;
+      left: 10px;
+      top: 6px;
+      bottom: 6px;
+      width:2px;
+      background: linear-gradient(180deg, rgba(240,192,64,.55), rgba(34,211,238,.45), rgba(52,211,153,.40));
+      opacity:.35;
+      border-radius: 2px;
+    }
+    .tli{
+      position:relative;
+      padding: 12px 12px 12px 16px;
+      border:1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255,255,255,.02);
+    }
+    .tli:before{
+      content:"";
+      position:absolute;
+      left: -18px;
+      top: 16px;
+      width: 14px; height:14px;
+      border-radius: 50%;
+      background: var(--bg);
+      border:2px solid rgba(240,192,64,.65);
+      box-shadow: 0 0 0 6px rgba(240,192,64,.06);
+    }
+    .tli:nth-child(2):before{ border-color: rgba(34,211,238,.65); box-shadow: 0 0 0 6px rgba(34,211,238,.06); }
+    .tli:nth-child(3):before{ border-color: rgba(52,211,153,.55); box-shadow: 0 0 0 6px rgba(52,211,153,.06); }
+    .tli h4{ font-size: 15px; font-weight: 900; }
+    .tli .meta{ color: var(--gold); font-weight: 900; font-size: 12px; margin-top: 2px; }
+    .tli p{ color: var(--muted); font-size: 13px; margin-top: 8px; }
+
+    .price{ display:grid; grid-template-columns: 1fr 1fr; gap:12px; align-items:stretch; }
+    @media (max-width: 920px){ .price{ grid-template-columns:1fr; } }
+    .price-card{
+      border: 1.5px solid rgba(240,192,64,.26);
+      border-radius: 26px;
+      background: linear-gradient(180deg, rgba(17,17,33,.92), rgba(12,12,21,.72));
+      box-shadow: 0 26px 90px rgba(0,0,0,.55);
+      padding: 18px;
+      position:relative;
+      overflow:hidden;
+    }
+    .price-card:before{
+      content:"";
+      position:absolute; inset:-2px;
+      background: radial-gradient(700px 260px at 35% 5%, rgba(240,192,64,.14), transparent 60%),
+                  radial-gradient(700px 260px at 85% 60%, rgba(34,211,238,.06), transparent 60%);
+      pointer-events:none;
+      opacity:.85;
+    }
+    .price-inner{ position:relative; }
+    .badge{
+      display:inline-flex;
+      padding:7px 12px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 11px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      color:#0b0b12;
+      background: linear-gradient(135deg, rgba(240,192,64,.95), rgba(212,160,23,.95));
+    }
+    .amount{ margin-top: 10px; font-size: 44px; font-weight: 900; color: var(--gold); letter-spacing:.01em; }
+    .amount small{ font-size: 14px; color: var(--muted); font-weight: 700; }
+    .feat{ margin-top: 12px; display:flex; flex-direction:column; gap:10px; }
+    .feat div{
+      display:flex; gap:10px; align-items:flex-start;
+      color: var(--muted); font-size: 13px;
+      border-bottom:1px solid rgba(255,255,255,.05);
+      padding-bottom: 10px;
+    }
+    .feat div:last-child{ border-bottom:none; padding-bottom:0; }
+    .feat b{ color: var(--gold); flex: 0 0 auto; }
+    .price-ctl{ border:1px solid var(--line); border-radius: 22px; background: rgba(255,255,255,.02); padding: 16px; }
+    .price-ctl h3{ font-family: "Crimson Pro", serif; font-size: 22px; line-height:1.15; }
+    .price-ctl p{ color: var(--muted); font-size: 13px; margin-top: 6px; }
+    .slider{ margin-top: 14px; border:1px solid rgba(255,255,255,.08); border-radius: 18px; padding: 12px; background: rgba(255,255,255,.02); }
+    input[type="range"]{ width:100%; margin: 10px 0 0; accent-color: var(--gold); }
+    .slider .row{ display:flex; justify-content:space-between; align-items:center; gap:10px; color: var(--muted); font-size: 13px; font-weight: 800; }
+    .roi{ margin-top: 12px; padding: 12px; border-radius: 18px; border:1px solid rgba(255,255,255,.08); background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01)); }
+    .roi .big{ font-size: 22px; font-weight: 900; color: var(--text); margin-top: 4px; }
+    .roi .small{ color: var(--dim); font-size: 12px; margin-top: 6px; }
+
+    .faq{ display:flex; flex-direction:column; gap:10px; }
+    details{ border:1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.02); padding: 12px 14px; }
+    summary{
+      cursor:pointer; list-style:none;
+      font-weight: 900; font-size: 14px;
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      user-select:none;
+    }
+    summary::-webkit-details-marker{ display:none; }
+    details p{ color: var(--muted); font-size: 13px; margin-top: 10px; }
+    .chev{ color: var(--dim); transition: transform .2s ease, color .2s ease; }
+    details[open] .chev{ transform: rotate(180deg); color: var(--gold); }
+
+    .cta{
+      position: fixed;
+      left: 0; right: 0;
+      bottom: 0;
+      padding: 10px 12px calc(10px + var(--safeBot));
+      background: rgba(7,7,13,.62);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--line);
+      z-index: 60;
+    }
+    .cta-inner{
+      max-width:var(--max);
+      margin:0 auto;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .cta-left{ min-width:0; display:flex; flex-direction:column; }
+    .cta-left b{ font-size: 13px; font-weight: 900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .cta-left span{ font-size: 12px; color: var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .cta-right{ display:flex; gap:10px; }
+
+    .reveal{
+      opacity:0;
+      transform: translateY(18px);
+      transition: opacity .7s cubic-bezier(.16,1,.3,1), transform .7s cubic-bezier(.16,1,.3,1);
+    }
+    .reveal.on{ opacity:1; transform: translateY(0); }
+
+    .hr{ height:1px; background: linear-gradient(90deg, transparent, rgba(240,192,64,.14), transparent); margin: 16px 0; }
+    .tiny{ font-size: 12px; color: var(--dim); }
+    .kbd{
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.03);
+      padding: 3px 8px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="logo">J</div>
+        <div style="min-width:0">
+          <b>JARVIS</b>
+          <span>Telegram-экосистема закрытого сообщества</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div class="pill" title="Персональное предложение">
+          <span class="dot"></span>
+          Конфиденциально
+        </div>
+        <a class="btn" href="#demo" aria-label="Открыть демо">Демо</a>
+        <a class="btn primary" href="#start" aria-label="Начать проект">Начать</a>
+      </div>
+    </div>
+    <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+  </div>
+
+  <main class="wrap">
+    <section class="hero reveal" id="top">
+      <div class="hero-grid">
+        <div class="hero-card">
+          <div class="hero-inner">
+            <div class="kicker">Запуск за 14 дней</div>
+            <h1>Это не бот.<br><span class="g">Это инфраструктура</span><br>для платного сообщества.</h1>
+            <div class="sub">
+              Оплата, подписки, закрытые доступы, поддержка и базовая аналитика.
+              Всё живёт в Telegram и держится на понятной логике - без магии, без хаоса.
+            </div>
+
+            <div class="hero-stats" role="list">
+              <div class="stat" role="listitem"><b class="mono">14</b><span>дней до старта</span></div>
+              <div class="stat" role="listitem"><b class="mono">1</b><span>экосистема</span></div>
+              <div class="stat" role="listitem"><b class="mono">0</b><span>лишних шагов</span></div>
+              <div class="stat" role="listitem"><b class="mono">24/7</b><span>поддержка</span></div>
+            </div>
+
+            <div class="hero-actions">
+              <a class="btn primary" href="#start">Хочу запуск →</a>
+              <a class="btn" href="#what">Что входит</a>
+              <a class="btn" href="#safety">Безопасность</a>
+            </div>
+
+            <div class="hr"></div>
+            <div class="tiny">
+              Смысл простой: пользователь делает 3 клика - платит - получает доступ - дальше всё поддерживается автоматически.
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-card panel">
+          <h3>Соберите свой «идеальный запуск»</h3>
+          <div class="builder">
+            <div class="muteline">Отметьте блоки. Я покажу «ощущение масштаба» и срок.</div>
+
+            <div class="chip-row" id="chips">
+              <div class="chip on" data-points="22">Клиентский бот</div>
+              <div class="chip on" data-points="26">Платежи + подписки</div>
+              <div class="chip on" data-points="16">Канал + чат + инвайты</div>
+              <div class="chip on" data-points="20">Админ-бот</div>
+              <div class="chip on" data-points="10">Аналитика</div>
+              <div class="chip" data-points="12">GetCourse (этап 1)</div>
+              <div class="chip" data-points="8">E-mail уведомления</div>
+              <div class="chip" data-points="14">Лендинг-форма → заявки</div>
+            </div>
+
+            <div class="estimate" aria-live="polite">
+              <div class="row">
+                <div>
+                  <div class="label">Собранный пакет</div>
+                  <div class="tiny">Это не калькулятор цены. Это «плотность системы».</div>
+                </div>
+                <div class="val mono" id="packScore">84</div>
+              </div>
+              <div class="bar"><i id="packBar"></i></div>
+              <div class="small" id="packHint">Ощущение: «можно запускать и не бояться» · Срок: 14 дней.</div>
+            </div>
+
+            <div class="tiny">
+              Под капотом всё равно будет один принцип: статусы платежей → доступ → автоматические напоминания → восстановление в 1 кнопку.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="what">
+      <div class="sec-h">
+        <div>
+          <h2>Что вы получаете</h2>
+          <p>Это не «список фич». Это набор сценариев, который в реальной жизни снимает 90% ручной рутины.</p>
+        </div>
+        <div class="pill"><span class="dot"></span>Нажмите, чтобы раскрыть</div>
+      </div>
+
+      <div class="sec-body">
+        <div class="grid" id="cards">
+          <div class="card" data-open="false">
+            <div class="t"><i>🤖</i> Клиентский бот <span class="arrow">▾</span></div>
+            <div class="s">Онбординг, меню, «оплатить», «мои ссылки», «служба заботы», «восстановить доступ».</div>
+            <div class="more">
+              Сценарии построены так, чтобы пользователь не думал. Он выбирает, жмёт, получает результат. Тексты пишем под ваш tone of voice.
+            </div>
+          </div>
+
+          <div class="card" data-open="false">
+            <div class="t"><i>💳</i> Платежи и подписки <span class="arrow">▾</span></div>
+            <div class="s">Ссылка → оплата → вебхук → доступ. Рекуррентка, напоминания, retry-логика.</div>
+            <div class="more">
+              Ошибки платёжки переводим на человеческий язык. Вебхуки идемпотентные - дублей и «потерянных оплат» не будет.
+            </div>
+          </div>
+
+          <div class="card" data-open="false">
+            <div class="t"><i>🔐</i> Канал + чат + инвайты <span class="arrow">▾</span></div>
+            <div class="s">Одноразовые ссылки, TTL, восстановление, автоматический отзыв доступа.</div>
+            <div class="more">
+              Пользователь потерял чат? В боте «восстановить доступ» - и у него новые ссылки за пару секунд. Отписка - автоматический выход.
+            </div>
+          </div>
+
+          <div class="card" data-open="false">
+            <div class="t"><i>⚙️</i> Админ-бот для команды <span class="arrow">▾</span></div>
+            <div class="s">Рассылки, мини-CRM, выгрузки, ручные кейсы, очередь отправки.</div>
+            <div class="more">
+              Главное: бот не падает на 5000+ отправках. Очереди и throttling защищают от лимитов Telegram. Плюс - удобные ручные инструменты.
+            </div>
+          </div>
+
+          <div class="card" data-open="false">
+            <div class="t"><i>📊</i> База данных и аналитика <span class="arrow">▾</span></div>
+            <div class="s">users, subscriptions, payments, invites, events, broadcasts + выгрузки.</div>
+            <div class="more">
+              Это «чёрный ящик» проекта: вы всегда можете восстановить, кто платил, когда, почему отвалился, и что отправлялось.
+            </div>
+          </div>
+
+          <div class="card" data-open="false">
+            <div class="t"><i>🌐</i> Заявки с лендинга <span class="arrow">▾</span></div>
+            <div class="s">Webhook → служебный чат + таблица + редирект в бот.</div>
+            <div class="more">
+              Лендинг отдаёт лид, бот подхватывает, команда получает уведомление. Никакой «потерянной формы» и «потом разберёмся».
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="demo">
+      <div class="sec-h">
+        <div>
+          <h2>Интерактивная демо-логика</h2>
+          <p>Нажмите шаги. Это не «картинка». Это сценарии, которые пользователь реально проходит.</p>
+        </div>
+        <div class="pill"><span class="dot"></span>Поиграйте 20 секунд</div>
+      </div>
+
+      <div class="sec-body">
+        <div class="demo">
+          <div>
+            <div class="steps" id="demoSteps">
+              <div class="step on" data-step="1">/start</div>
+              <div class="step" data-step="2">Оплата</div>
+              <div class="step" data-step="3">Успех</div>
+              <div class="step" data-step="4">Восстановить доступ</div>
+              <div class="step" data-step="5">Служба заботы</div>
+            </div>
+
+            <div class="muteline">
+              Подсказка: на мобиле это считывается мгновенно. Клиент видит - «ага, логика понятная».
+            </div>
+
+            <div class="hr"></div>
+
+            <div class="muteline">
+              Фишка, которая выглядит дороже, чем “ещё одна кнопка”:
+              <span class="kbd">идемпотентность</span> и
+              <span class="kbd">восстановление без человека</span>.
+            </div>
+          </div>
+
+          <div class="phone" aria-label="Демо чата">
+            <div class="phone-top">
+              <div class="ava">J</div>
+              <div class="ph-title">
+                <b>JARVIS Bot</b>
+                <span>● онлайн</span>
+              </div>
+            </div>
+
+            <div class="chat" id="chat"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="timeline">
+      <div class="sec-h">
+        <div>
+          <h2>14 дней до старта</h2>
+          <p>Ритм важнее обещаний. Тут ритм, который выдерживают проекты, а не «идеальные презентации».</p>
+        </div>
+        <div class="pill"><span class="dot"></span>Скорость = дисциплина</div>
+      </div>
+      <div class="sec-body">
+        <div class="timeline">
+          <div class="tli">
+            <h4>Дни 1-3 · Фундамент</h4>
+            <div class="meta mono">БД + платежи + ядро сценариев</div>
+            <p>Развёртывание инфраструктуры. Схемы данных. Подключение платёжки. Первая демо-логика в Telegram.</p>
+          </div>
+          <div class="tli">
+            <h4>Дни 4-9 · Ядро продукта</h4>
+            <div class="meta mono">доступы + подписки + админ-инструменты</div>
+            <p>Одноразовые инвайты. Напоминания. Восстановление. Админ-бот: рассылки и мини-CRM. Промежуточная демо каждые 2-3 дня.</p>
+          </div>
+          <div class="tli">
+            <h4>Дни 10-14 · Полировка и запуск</h4>
+            <div class="meta mono">тесты + боевой деплой + передача</div>
+            <p>Тестирование веток оплат. Мониторинг. Документация. Обучение команды. Запуск без паники.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="safety">
+      <div class="sec-h">
+        <div>
+          <h2>Безопасность и спокойствие</h2>
+          <p>Дорого ощущается не от эффектов. Дорого ощущается от того, что всё предусмотрено.</p>
+        </div>
+        <div class="pill"><span class="dot"></span>То, что ломает «дешёвых»</div>
+      </div>
+      <div class="sec-body">
+        <div class="grid">
+          <div class="card open">
+            <div class="t"><i>🧾</i> Идемпотентные вебхуки <span class="arrow">▾</span></div>
+            <div class="s">Оплата не «дублируется» и не «теряется» при повторной доставке событий.</div>
+            <div class="more" style="max-height:220px; opacity:1; margin-top:10px;">
+              Платёжные провайдеры иногда присылают одно и то же событие несколько раз. Система должна пережить это спокойно - и переживёт.
+            </div>
+          </div>
+          <div class="card">
+            <div class="t"><i>⛔</i> Очереди и rate-limit <span class="arrow">▾</span></div>
+            <div class="s">Рассылки не «кладут» бота и не вызывают бан Telegram.</div>
+            <div class="more">Любая массовая отправка проходит через очередь. Telegram-лимиты учитываются заранее.</div>
+          </div>
+          <div class="card">
+            <div class="t"><i>🛡️</i> 152‑ФЗ и минимизация данных <span class="arrow">▾</span></div>
+            <div class="s">Согласие, роли, шифрование ключей, логирование действий.</div>
+            <div class="more">Собираем только то, что нужно. Доступ к админ-инструментам - по ролям. Токены не лежат «в открытую».</div>
+          </div>
+          <div class="card">
+            <div class="t"><i>🔁</i> Восстановление доступа без саппорта <span class="arrow">▾</span></div>
+            <div class="s">Потерял чат/канал/телефон - восстановил в 1 кнопку.</div>
+            <div class="more">Это снижает нагрузку на команду и резко улучшает опыт участника.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="price">
+      <div class="sec-h">
+        <div>
+          <h2>Цена и логика ценности</h2>
+          <p>Сделаем честно: цена появляется после масштаба. Не как «пакет». Как вход в систему.</p>
+        </div>
+        <div class="pill"><span class="dot"></span>Интерактивный ROI</div>
+      </div>
+
+      <div class="sec-body">
+        <div class="price">
+          <div class="price-card">
+            <div class="price-inner">
+              <div class="badge">JARVIS · полный запуск</div>
+              <div class="amount mono">370 000 <small>₽ · единоразово</small></div>
+
+              <div class="feat">
+                <div><b>✓</b> Клиентский бот (все сценарии)</div>
+                <div><b>✓</b> Админ-бот (рассылки, мини-CRM, выгрузки)</div>
+                <div><b>✓</b> Платёжка + рекуррентка + retry</div>
+                <div><b>✓</b> Канал + чат + одноразовые инвайты</div>
+                <div><b>✓</b> Заявки с лендинга + уведомления</div>
+                <div><b>✓</b> База данных + события + экспорт</div>
+              </div>
+
+              <div class="hr"></div>
+              <div class="tiny">Поддержка и сопровождение - включены. Без «а это отдельно» по базовым вещам.</div>
+            </div>
+          </div>
+
+          <div class="price-ctl">
+            <h3>Пощупайте экономику</h3>
+            <p>Сколько времени в месяц уходит на рутину с доступами, оплатами и «потерял чат»? Сдвиньте ползунок.</p>
+
+            <div class="slider">
+              <div class="row">
+                <span>Рутина, часов в месяц</span>
+                <span class="mono" id="hrsLbl">30</span>
+              </div>
+              <input id="hrs" type="range" min="5" max="120" value="30" />
+            </div>
+
+            <div class="slider">
+              <div class="row">
+                <span>Стоимость часа команды, ₽</span>
+                <span class="mono" id="rateLbl">1200</span>
+              </div>
+              <input id="rate" type="range" min="300" max="5000" value="1200" step="50" />
+            </div>
+
+            <div class="roi" aria-live="polite">
+              <div class="muted">Экономия в месяц (очень грубо, без магии):</div>
+              <div class="big mono" id="saveLbl">36 000 ₽</div>
+              <div class="small" id="paybackLbl">Окупаемость: ~ 10.3 месяца (если считать только время команды).</div>
+              <div class="small">Фактическая ценность обычно выше: меньше оттока, меньше «не дошёл до оплаты», меньше ручных ошибок.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="faq">
+      <div class="sec-h">
+        <div>
+          <h2>Вопросы перед оплатой</h2>
+          <p>Потому что покупают не «фичи». Покупают спокойствие.</p>
+        </div>
+        <div class="pill"><span class="dot"></span>FAQ</div>
+      </div>
+
+      <div class="sec-body">
+        <div class="faq">
+          <details>
+            <summary>Что нужно от меня, чтобы уложиться в 14 дней? <span class="chev">▾</span></summary>
+            <p>Оперативная обратная связь (желательно в течение суток) и базовые материалы: тексты, правила, приветственный подарок/гайд. Технически мы поднимем систему, но контент должен быть вашим.</p>
+          </details>
+          <details>
+            <summary>Можно ли добавить несколько тарифов позже? <span class="chev">▾</span></summary>
+            <p>Да. В MVP можно стартовать с одного тарифа, а затем расширить. Важно, чтобы в базе данных это было заложено сразу.</p>
+          </details>
+          <details>
+            <summary>Что происходит, если платёж не прошёл? <span class="chev">▾</span></summary>
+            <p>Пользователь получает человеческое уведомление и кнопку «повторить оплату / обновить карту». Система фиксирует статусы корректно и не путается в дублях событий.</p>
+          </details>
+          <details>
+            <summary>Это будет работать на большом количестве участников? <span class="chev">▾</span></summary>
+            <p>Да, если заложены очереди, лимиты Telegram и правильная модель отправки. В этом и отличие «системы» от «ботика».</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="start">
+      <div class="sec-h">
+        <div>
+          <h2>Дальше всё просто</h2>
+          <p>Если вы дочитали до сюда - у вас уже есть главное: ясность, что именно строим.</p>
+        </div>
+        <div class="pill"><span class="dot"></span>Финальный шаг</div>
+      </div>
+      <div class="sec-body">
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn primary" id="tgBtn">Написать в Telegram →</button>
+          <button class="btn" id="copyBtn">Скопировать текст</button>
+          <a class="btn" href="#top">В начало ↑</a>
+        </div>
+
+        <p class="tiny" style="margin-top:10px">
+          Конфиденциально. Пожалуйста, не пересылайте третьим лицам без разрешения.
+        </p>
+      </div>
+    </section>
+
+    <div style="height: 16px"></div>
+  </main>
+
+  <div class="cta" role="region" aria-label="Быстрые действия">
+    <div class="cta-inner">
+      <div class="cta-left">
+        <b>Готовы запустить систему?</b>
+        <span>14 дней до старта · оплата · подписки · доступы · аналитика</span>
+      </div>
+      <div class="cta-right">
+        <a class="btn" href="#price">Цена</a>
+        <a class="btn primary" href="#start">Начать →</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const prog = document.getElementById('prog');
+    const updateProgress = () => {
+      const h = document.documentElement;
+      const sc = h.scrollTop || document.body.scrollTop;
+      const max = (h.scrollHeight - h.clientHeight) || 1;
+      const pct = Math.min(100, Math.max(0, (sc / max) * 100));
+      prog.style.width = pct.toFixed(2) + '%';
+    };
+    document.addEventListener('scroll', updateProgress, {passive:true});
+    updateProgress();
+
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('on'); });
+    }, { threshold: 0.08, rootMargin: '0px 0px -16% 0px' });
+    document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+    document.querySelectorAll('#cards .card').forEach(card=>{
+      card.addEventListener('click', ()=>{
+        const open = card.classList.toggle('open');
+        card.setAttribute('data-open', open ? 'true' : 'false');
+      });
+    });
+
+    const chips = document.getElementById('chips');
+    const packScore = document.getElementById('packScore');
+    const packBar = document.getElementById('packBar');
+    const packHint = document.getElementById('packHint');
+
+    const computePack = () => {
+      const on = [...chips.querySelectorAll('.chip.on')];
+      const score = on.reduce((acc, el)=> acc + (parseInt(el.dataset.points || '0',10) || 0), 0);
+      const pct = Math.min(100, Math.round((score / 120) * 100));
+      packScore.textContent = score;
+      packBar.style.width = pct + '%';
+
+      let feel = 'Ощущение: «приятный MVP»';
+      let days = 'Срок: 14 дней.';
+      if(score >= 85){ feel = 'Ощущение: «можно запускать и не бояться»'; }
+      if(score >= 105){ feel = 'Ощущение: «взрослая система»'; }
+      if(score < 65){ days = 'Срок: 10-12 дней (если без интеграций).'; }
+      packHint.textContent = feel + ' · ' + days;
+    };
+    chips.addEventListener('click', (e)=>{
+      const t = e.target.closest('.chip');
+      if(!t) return;
+      t.classList.toggle('on');
+      computePack();
+      try{ navigator.vibrate && navigator.vibrate(12); }catch(_){}
+    });
+    computePack();
+
+    const chat = document.getElementById('chat');
+    const steps = document.getElementById('demoSteps');
+
+    const screens = {
+      1: [
+        {who:'bot', text:`✨ <b>Добро пожаловать</b><br><br>Я - JARVIS. Помогу с оплатой, доступом и поддержкой.`, buttons:[
+          {label:'💎 Оплатить доступ', next:2, primary:true},
+          {label:'🔐 Восстановить доступ', next:4},
+          {label:'💬 Служба заботы', next:5},
+        ]},
+      ],
+      2: [
+        {who:'user', text:'💎 Оплатить доступ'},
+        {who:'bot', text:`<b>Доступ на 30 дней</b><br>Стоимость: 2 990 ₽/мес<br><br>3 клика до доступа - без лишних шагов.`, buttons:[
+          {label:'Перейти к оплате →', next:3, primary:true},
+          {label:'← Назад', next:1},
+        ]},
+      ],
+      3: [
+        {who:'bot', text:`🎉 <b>Оплата прошла</b><br><br>Доступ активирован. Следующее списание: 5 марта.<br><br>Ниже - вход в канал и чат.`, buttons:[
+          {label:'📢 Войти в канал', next:1, primary:true},
+          {label:'💬 Вступить в чат', next:1, primary:true},
+          {label:'← В начало', next:1},
+        ]},
+      ],
+      4: [
+        {who:'user', text:'🔐 Восстановить доступ'},
+        {who:'bot', text:`Ок. Выдаю новые одноразовые ссылки.<br><br>Это занимает секунды - и не требует саппорта.`, buttons:[
+          {label:'📢 Новая ссылка в канал', next:1, primary:true},
+          {label:'💬 Новая ссылка в чат', next:1, primary:true},
+          {label:'← В начало', next:1},
+        ]},
+      ],
+      5: [
+        {who:'user', text:'💬 Служба заботы'},
+        {who:'bot', text:`Выберите тему - и я помогу быстрее.`, buttons:[
+          {label:'Проблема с оплатой', next:2, primary:true},
+          {label:'Не работает доступ', next:4, primary:true},
+          {label:'FAQ', next:1},
+        ]},
+      ],
+    };
+
+    const render = (n) => {
+      chat.innerHTML = '';
+      const seq = screens[n] || screens[1];
+      seq.forEach((m, idx)=>{
+        const b = document.createElement('div');
+        b.className = 'bubble ' + (m.who === 'user' ? 'user' : 'bot');
+        b.style.animation = `fadeIn .2s ease ${(idx*60)}ms both`;
+        b.innerHTML = m.text;
+        chat.appendChild(b);
+
+        if(m.buttons){
+          const box = document.createElement('div');
+          box.className = 'bbtns';
+          m.buttons.forEach(btn=>{
+            const el = document.createElement('div');
+            el.className = 'bbtn' + (btn.primary ? ' primary' : '');
+            el.textContent = btn.label;
+            el.addEventListener('click', ()=> {
+              setStep(btn.next);
+              try{ navigator.vibrate && navigator.vibrate(10); }catch(_){}
+            });
+            box.appendChild(el);
+          });
+          chat.appendChild(box);
+        }
+      });
+      chat.scrollTop = chat.scrollHeight;
+    };
+
+    const setStep = (n) => {
+      document.querySelectorAll('#demoSteps .step').forEach(s=>{
+        s.classList.toggle('on', s.dataset.step === String(n));
+      });
+      render(n);
+    };
+    steps.addEventListener('click', (e)=>{
+      const t = e.target.closest('.step');
+      if(!t) return;
+      setStep(parseInt(t.dataset.step,10));
+    });
+    render(1);
+
+    const fmt = (x) => Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    const hrs = document.getElementById('hrs');
+    const rate = document.getElementById('rate');
+    const hrsLbl = document.getElementById('hrsLbl');
+    const rateLbl = document.getElementById('rateLbl');
+    const saveLbl = document.getElementById('saveLbl');
+    const paybackLbl = document.getElementById('paybackLbl');
+
+    const PRICE = 370000;
+    const recalc = () => {
+      const h = parseInt(hrs.value,10) || 0;
+      const r = parseInt(rate.value,10) || 0;
+      hrsLbl.textContent = h;
+      rateLbl.textContent = fmt(r);
+
+      const save = h * r;
+      saveLbl.textContent = fmt(save) + ' ₽';
+
+      const months = save > 0 ? (PRICE / save) : 0;
+      if(save <= 0) paybackLbl.textContent = 'Окупаемость: рассчитать невозможно.';
+      else if(months < 1) paybackLbl.textContent = 'Окупаемость: меньше 1 месяца.';
+      else paybackLbl.textContent = 'Окупаемость: ~ ' + (months.toFixed(1)) + ' месяца (если считать только время команды).';
+    };
+    hrs.addEventListener('input', recalc);
+    rate.addEventListener('input', recalc);
+    recalc();
+
+    const tgBtn = document.getElementById('tgBtn');
+    const copyBtn = document.getElementById('copyBtn');
+
+    const msg = `Привет! Посмотрел презентацию по JARVIS.\n\nХочу запустить Telegram-экосистему для закрытого сообщества.\nНужно: оплата/подписки, доступы в канал+чат, админ-бот, базовая аналитика.\n\nКогда можем созвониться на 20-30 минут?`;
+
+    const copyText = async () => {
+      try{
+        await navigator.clipboard.writeText(msg);
+        copyBtn.textContent = 'Скопировано';
+        setTimeout(()=>copyBtn.textContent='Скопировать текст', 1400);
+      }catch(e){
+        const ta = document.createElement('textarea');
+        ta.value = msg;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        copyBtn.textContent = 'Скопировано';
+        setTimeout(()=>copyBtn.textContent='Скопировать текст', 1400);
+      }
+    };
+    copyBtn.addEventListener('click', copyText);
+    tgBtn.addEventListener('click', async ()=>{
+      await copyText();
+      const username = 'petrovecosystem'; // замените при необходимости
+      window.open('https://t.me/' + username, '_blank', 'noopener,noreferrer');
+    });
+
+    const style = document.createElement('style');
+    style.textContent = `@keyframes fadeIn{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:translateY(0)}}`;
+    document.head.appendChild(style);
+  </script>
+</body>
+</html>
